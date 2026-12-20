@@ -10025,10 +10025,34 @@ class gcPairedKilnGlazehound{
   add(this.tail,fac,ash,-.018,.113,-.329,.063,.064,.102);
   this.glow=disk(this.cart,amber,0,.18,.53);this.flanks=[-1,1].map(k=>disk(this.cart,teal,k*.84,0,.48));
   add(this.lane,box,red,0,.054,1.11,.09,.028,2.23);for(let i=0;i<8;i++)add(this.lane,tip,red,0,.06,.21+i*.253,.125,.045,.075);
+  this.guardGlint=new z;this.guardGlint.name="Ceramic deflection X";this.root.add(this.guardGlint);
+  this.guardGlintMats=[glow(0x342844,.87),glow(0xe4c5ff,1)];
+  for(const k of [-1,1]){
+   const a=add(this.guardGlint,box,this.guardGlintMats[0],0,0,0,.25,.048,1.34);
+   const b=add(this.guardGlint,box,this.guardGlintMats[1],0,.041,0,.14,.026,1.18);
+   a.rotation.y=k*.79;b.rotation.y=k*.79;a.renderOrder=9;b.renderOrder=10
+  }
   this.hide();
  }
- hide(){this.root.visible=false}
- reset(){this.state=gcGlazehoundState();this.live=true;this.inScope=false;this.hints=0}
+ hide(){this.clearGuardGlint();this.root.visible=false}
+ reset(){this.clearGuardGlint();this.state=gcGlazehoundState();this.live=true;this.inScope=false;this.hints=0}
+ clearGuardGlint(){this.guardGlintLife=0;this.guardGlint.visible=false}
+ flashGuardGlint(h,at){
+  const c=this.c.center,dx=h.x-at.x,dz=h.z-at.z,len=Math.hypot(dx,dz);
+  if(!Number.isFinite(len)||len<.001)return;
+  this.guardGlint.position.set(at.x-c.x+dx/len*.12,1.56,at.z-c.z+dz/len*.12);
+  this.guardGlint.scale.setScalar(1);this.guardGlint.visible=true;this.guardGlintLife=.245;
+  this.guardGlintMats[0].opacity=.87;this.guardGlintMats[1].opacity=1
+ }
+ advanceGuardGlint(dt,show){
+  if(!show){this.clearGuardGlint();return}
+  if(this.guardGlintLife<=0||!Number.isFinite(dt)||dt<=0)return;
+  this.guardGlintLife=Math.max(0,this.guardGlintLife-Math.min(dt,.095));
+  if(!this.guardGlintLife){this.clearGuardGlint();return}
+  const q=this.guardGlintLife,t=Math.min(1,q/.098);
+  this.guardGlint.scale.setScalar(1+.205*(1-q/.245));
+  this.guardGlintMats[0].opacity=t*.87;this.guardGlintMats[1].opacity=t
+ }
  sync(){
   const m=this.state,c=this.c,q=gcGlazehoundPose(c,m),h=this.inScope,l=h&&m.phase==="rush",v=h&&m.phase==="vent";
   this.root.visible=m.hp>0;if(!m.hp)return;
@@ -15652,7 +15676,8 @@ gcGlazehoundTick(dt,area){
  if(area!=="pairedKilnWard"||!s?.active||this.save.clay?.active){this.gcGlazehoundReset();return}
  const a=this.gcGlazehoundCombat??=new gcPairedKilnGlazehound(this.scene);
  if(!a.live)a.reset();a.inScope=gcGlazehoundScope(area,s,false,h);
- if(this.ui.isDialogueVisible()){a.sync();return}
+ if(this.ui.isDialogueVisible()){a.advanceGuardGlint(dt,false);a.sync();return}
+ a.advanceGuardGlint(dt,a.inScope);
  const k=gcGlazehoundStep(a.c,a.state,a.inScope?h:{x:0,y:0,z:0},dt),m=a.state;
  if(k==="tell"){
   const b=1<<m.turn;if(!(a.hints&b)){a.hints|=b;this.ui.showToast(m.turn?"glazehoundTurn":"glazehoundRush",3.09)}this.audio.play("enemy_windup",.33,.079)
@@ -15668,7 +15693,7 @@ gcGlazehoundMelee(){
  const a=this.gcGlazehoundForHero();if(!a)return;
  const h=this.hero.pos,m=a.state,p=gcGlazehoundPose(a.c,m).at;if(!kre(h.x,h.z,this.hero.meleeYaw,p.x,p.z))return;
  const k=gcGlazehoundStrike(a.c,m,h);if(k==="none")return;
- if(k==="guard"){this.audio.play("shell",.26,.087);return}
+ if(k==="guard"){a.flashGuardGlint(h,p);this.audio.play("shell",.26,.087);return}
  this.audio.play("hit",.51);this.particles.burst(p.x,.43,p.z,k==="down"?14:7,0xf4cba2,1.63,1.45,.62,.35,2.32);
  if(k==="down")this.ui.showToast("glazehoundDown",1.72);a.sync()
 }
