@@ -9346,6 +9346,36 @@ function gcSaltplateStrike(c,m,target,h){
  m.hp--;m.turn=1-m.turn;gcSaltplateReset(m,m.hp?"cool":"down",c.cool);return m.hp?"hit":"down"
 }
 /* End Saltplain combat domain */
+/* Pooled, presentation-only remaining durability. Only two opt-in route actors use it. */
+class gcLocalBodyDurability{
+ constructor(root){
+  this.g=new z;this.g.name="Remaining durability · two seeds";this.g.position.set(0,1.83,-.06);this.g.rotation.x=-.90;root.add(this.g);this.fill=[];this.empty=[];
+  const mesh=(g,m,x,z)=>{const q=new H(g,m);q.position.set(x,0,z);q.renderOrder=10;this.g.add(q);return q};
+  const lit=(color)=>new N({color,transparent:true,opacity:1,depthWrite:false,toneMapped:false});
+  const border=lit(0x352838),shell=lit(0xffdd9a),seed=lit(0xfaffdd),voidMat=lit(0x46354d);
+  const inkRing=new Ee(.318,.069,7,25),fineRing=new Ee(.302,.043,7,25),core=new we(1,16,9);
+  for(const x of [-.455,.455]){
+   mesh(inkRing,border,x,0);mesh(fineRing,shell,x,.047);
+   const full=mesh(core,seed,x,.068),empty=mesh(core,voidMat,x,.012);
+   full.scale.set(.256,.256,.077);empty.scale.set(.251,.251,.041);this.fill.push(full);this.empty.push(empty);
+  }
+  this.mats=[border,shell,seed,voidMat];this.clear()
+ }
+ clear(){this.life=0;this.g.visible=false}
+ present(kind,hp){
+  if(kind!=="hit"||hp!==1){this.clear();return}
+  this.life=.72;this.g.visible=true;
+  this.fill[0].visible=true;this.fill[1].visible=false;this.empty[0].visible=false;this.empty[1].visible=true;
+  for(const m of this.mats)m.opacity=1
+ }
+ tick(dt,show){
+  if(!show){if(this.life>0)this.clear();return}
+  if(this.life<=0||!Number.isFinite(dt)||dt<=0)return;
+  this.life=Math.max(0,this.life-Math.min(dt,.067));
+  if(!this.life){this.clear();return}
+  const a=Math.min(1,this.life/.16);for(const m of this.mats)m.opacity=a
+ }
+}
 class gcGlasscrustCreaseback{
  constructor(scene){
   this.c=gcSaltplateProfile;this.state=gcSaltplateState();this.live=false;this.inScope=false;this.hints=0;
@@ -9392,10 +9422,10 @@ class gcGlasscrustCreaseback{
    for(let i=0;i<11;i++){
     const chip=add(line,tip,chalk,-2+i*.4,.19+(i%3)*.059,0,.062,.126,.072);chip.rotation.x=.54*k;chip.rotation.z=(i%3-1)*.27;
    }return{k,line};
-  });this.hide();
+  });this.durability=new gcLocalBodyDurability(this.root);this.hide();
  }
- hide(){this.root.visible=false}
- reset(){this.state=gcSaltplateState();this.live=true;this.inScope=false;this.hints=0}
+ hide(){this.durability.clear();this.root.visible=false}
+ reset(){this.durability.clear();this.state=gcSaltplateState();this.live=true;this.inScope=false;this.hints=0}
  sync(){
   const m=this.state,p=gcSaltplatePose(this.c,m),inArena=this.inScope,o=inArena&&m.phase==="open",s=inArena&&["set","slide"].includes(m.phase);
   this.root.visible=m.hp>0;if(!m.hp)return;
@@ -10141,10 +10171,10 @@ class gcClayprintStampWeasel{
    const cut=bone(node,nip,0,0,.795),cast=bone(node,warn,0,0,.665);
    return{upper,strip,string,cut,cast,catchMark};
   });
-  this.hide();
+  this.durability=new gcLocalBodyDurability(this.root);this.hide();
  }
- hide(){this.root.visible=false}
- reset(){this.state=gcClayStampState();this.live=true;this.inScope=false;this.hints=0}
+ hide(){this.durability.clear();this.root.visible=false}
+ reset(){this.durability.clear();this.state=gcClayStampState();this.live=true;this.inScope=false;this.hints=0}
  sync(){
   const m=this.state,q=gcClayStampPose(this.c,m),go=this.inScope;
   this.root.visible=m.hp>0;if(!m.hp)return;
@@ -15473,7 +15503,8 @@ gcSaltplateTick(dt,area){
  if(area!=="glasscrustFlats"||!s?.active||this.save.marl?.active){this.gcSaltplateReset();return}
  const a=this.gcSaltplateCombat??=new gcGlasscrustCreaseback(this.scene);
  if(!a.live)a.reset();a.inScope=gcSaltplateScope(area,s,false,h);
- if(this.ui.isDialogueVisible()){a.sync();return}
+ if(this.ui.isDialogueVisible()){a.durability.tick(dt,false);a.sync();return}
+ a.durability.tick(dt,a.inScope);
  const k=gcSaltplateStep(a.c,a.state,a.inScope?h:{x:0,y:0,z:0},dt),m=a.state;
  if(k==="tell")this.audio.play("enemy_windup",.34,.084);
  if(k==="rake")this.audio.play("enemy_attack",.27,.075);
@@ -15492,7 +15523,7 @@ gcSaltplateMelee(){
  const D=n=>gcSaltplateD(p,n),distance=D(q.wedge),flake=D(q.flake);
  const canWedge=m.phase==="set"&&distance<1.57&&aim(q.wedge),canFlake=m.phase==="set"&&!m.crumbled&&flake<1.57&&aim(q.flake);
  const target=canWedge&&(!canFlake||distance<=flake)?"hard":canFlake?"decoy":aim(q.center)?"body":"none";
- const k=gcSaltplateStrike(a.c,m,target,p);if(k==="none")return;
+ const k=gcSaltplateStrike(a.c,m,target,p);a.durability.present(k,m.hp);if(k==="none")return;
  if(k==="guard"){this.audio.play("shell",.26,.086);return}
  if(k==="crumble"){
   const b=q.flake;this.audio.play("shell",.29,.085);this.particles.burst(b.x,.22,b.z,8,0xe8d5be,1.06,1.24,.53,.30,2.24);a.sync();return
@@ -15706,7 +15737,8 @@ gcClayStampTick(dt,area){
  if(area!=="clayprintWorks"||!s?.active){this.gcClayStampReset();return}
  const a=this.gcClayStampCombat??=new gcClayprintStampWeasel(this.scene);
  if(!a.live)a.reset();a.inScope=gcClayStampScope(area,s,h);
- if(this.ui.isDialogueVisible()){a.sync();return}
+ if(this.ui.isDialogueVisible()){a.durability.tick(dt,false);a.sync();return}
+ a.durability.tick(dt,a.inScope);
  const k=gcClayStampStep(a.c,a.state,a.inScope?h:{x:0,y:0,z:0},dt),m=a.state,at=a.c.pads[m.turn];
  if(k==="tell"){
   if(!(a.hints&1)){a.hints|=1;this.ui.showToast("claystampTell",2.42)}this.audio.play("enemy_windup",.36,.081)
@@ -15721,7 +15753,7 @@ gcClayStampTick(dt,area){
 gcClayStampMelee(){
  const a=this.gcClayStampForHero();if(!a)return;
  const h=this.hero.pos,m=a.state,c=a.c,p=c.pads[m.turn],aim=this.hero.meleeYaw,forward=q=>kre(h.x,h.z,aim,q.x,q.z);
- const k=gcClayStampHit(c,m,h,forward(c.center),forward(p));if(k==="none")return;
+ const k=gcClayStampHit(c,m,h,forward(c.center),forward(p));a.durability.present(k,m.hp);if(k==="none")return;
  if(k==="guard"){this.audio.play("shell",.22,.079);return}
  const q=k==="cut"?p:c.center;this.audio.play(k==="cut"?"ui":"hit",.47,.092);
  this.particles.burst(q.x,.42,q.z,k==="down"?14:8,k==="cut"?0x68dec7:0xffc99e,1.56,1.4,.53,.36,2.21);
