@@ -11714,14 +11714,14 @@ function gcRibSight(work,p,to){
   }
   return true;
 }
-function gcRibGuide(saved,work,p,target){
+function gcRibGuide(saved,work,p,target,backward=!1){
   if(!saved.active||saved.route!=="rib"||saved.settled||work.active||work.u!==0)return target;
   let d=P8(p);
-  if(d<=14.28&&p.x>-8.65&&p.x<5.58){
+  if(!backward&&d<=14.28&&p.x>-8.65&&p.x<5.58){
     if(d>12.45)return F2(p.x,11.25);
     return F2(-11.15,d);
   }
-  if(d<49.65&&p.x<=-8.65&&p.x>=-15.35)return F2(p.x,51.4);
+  if(!backward&&d<49.65&&p.x<=-8.65&&p.x>=-15.35)return F2(p.x,51.4);
   if(gcRibSight(work,p,target))return target;
   let nodes=gcRibGuideCache.get(target);
   if(!nodes){
@@ -11745,7 +11745,7 @@ function gcRibGuide(saved,work,p,target){
   }
   return best;
 }
-function Mde(r,e,t){return r.mark?{key:"crustExit",at:Ti.exit}:r.route?{key:"crustClaim",at:gcRibGuide(r,e,t,Ti.prize)}:t.x<-6?{key:"crustRib",at:F2(-11.52,e.ribSeen?38.9:30.4)}:e.active?{key:"crustSink",at:F2(0,36.4)}:r.settled?{key:"crustCut",at:F2(0,e.cutSeen?46.7:36.1)}:P8(t)<13.2?{key:"crustChoose",at:F2(0,17.28)}:{key:"crustLoad",at:F2(0,22.75)}}function sX(r){return{eye:[r.x*.95,20.8+r.y*.3,r.z+17.14],look:[r.x*.95,1+r.y*.47,r.z-4.53]}}/* Glowcap route combat: Burrowback Cut */
+function Mde(r,e,t){return r.mark?{key:"crustExit",at:gcRibGuide(r,e,t,Ti.exit,!0)}:r.route?{key:"crustClaim",at:gcRibGuide(r,e,t,Ti.prize)}:t.x<-6?{key:"crustRib",at:F2(-11.52,e.ribSeen?38.9:30.4)}:e.active?{key:"crustSink",at:F2(0,36.4)}:r.settled?{key:"crustCut",at:F2(0,e.cutSeen?46.7:36.1)}:P8(t)<13.2?{key:"crustChoose",at:F2(0,17.28)}:{key:"crustLoad",at:F2(0,22.75)}}function sX(r){return{eye:[r.x*.95,20.8+r.y*.3,r.z+17.14],look:[r.x*.95,1+r.y*.47,r.z-4.53]}}/* Glowcap route combat: Burrowback Cut */
 const gcFossilChiselAt=(x,f)=>({x,y:0,z:-5935-f});
 const gcFossilChiselDist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const gcFossilChiselClamp=t=>Math.min(1,Math.max(0,t));
