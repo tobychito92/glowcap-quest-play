@@ -12008,6 +12008,16 @@ function gcFossilQuietGoal(r,p,target){
   return Wh(-8.73,d);
 }
 function gcFossilMarkedReturn(r,p){
+  if(r.active&&r.mark&&r.route==="face"&&r.retired){
+    const d=j5(p),mouth=ti.floors[6][2]+ti.body,safe=ti.floors[2][1]-ti.body;
+    if(d>=mouth-kb&&d<=43.12&&Math.abs(p.x)<=5.12&&Math.abs(p.y)<.065){
+      const xAtMouth=p.x+(ti.exit.x-p.x)*(d-mouth)/(d-j5(ti.exit));
+      if(Math.abs(xAtMouth)>safe-.035){
+        const lead=Wh(0,mouth+1.10),w=q5(r);
+        if(Tp(w,p)&&wa(oX(w,p,lead),lead)<.008)return lead;
+      }
+    }
+  }
   if(!r.active||r.route!=="cleft"||r.retired)return ti.exit;
   const d=j5(p),x=p.x,cleftX=-8.73;
   // The far platform joins the marked side path at its west mouth, not on the straight bearing to the exit.
